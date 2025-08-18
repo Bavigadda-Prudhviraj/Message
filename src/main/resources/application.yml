@@ -1,0 +1,54 @@
+server:
+  port: 9010                     # This microservice will run on port 9010
+
+spring:
+  application:
+    name: "message"               # Spring Boot application name (used in logs, discovery, tracing, etc.)
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    connection-timeout: 10s
+
+  cloud:
+    function:
+      definition: email|sms       # Spring Cloud Function definition
+        # - 'email' and 'sms' are bean names in MessageFunctions
+        # - '|' symbol composes functions:
+        #     output of 'email' becomes input for 'sms'
+        # - Execution flow:
+        #     Input JSON -> email(AccountsMsgDto) -> returns AccountsMsgDto
+        #     AccountsMsgDto -> sms(AccountsMsgDto) -> returns Long (accountNumber)
+        # - Important Notes:
+        #     * email|sms runs both functions in sequence
+        #     * If only 'email' is written, only that function executes
+        #     * Reversing order (sms|email) won't work here because types must match
+        #       (sms returns Long, but email expects AccountsMsgDto)
+        #     * Warning logs appear if you call a function name that does not exist
+    stream:
+      bindings:
+        emailsms-in-0:
+          destination: send-communication
+          group: ${spring.application.name}
+        emailsms-out-0:
+          destination: communication-sent
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: prudhvirajd852@gmail.com
+    password: rbyo tgvh kbkx wgwh   # Use App Password, not your Gmail password
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+
+
+twilio:
+  account-sid: "AC39bccd54d77f6f7a4e6b3c072e63d260"
+  auth-token: "fc555a740cf6b76e2bbb966ef54d1c17"
+  phone-number: "+1 626 642 5720"   # Twilio registered number
+
