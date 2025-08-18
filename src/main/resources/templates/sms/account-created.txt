@@ -1,0 +1,4 @@
+Hello ${name}, your bank account has been created successfully.
+Account Number: ${accountNumber}.
+Registered Mobile: ${mobileNumber}.
+Thank you for choosing us!
