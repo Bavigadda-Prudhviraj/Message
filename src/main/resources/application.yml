@@ -18,13 +18,13 @@ spring:
         # - '|' symbol composes functions:
         #     output of 'email' becomes input for 'sms'
         # - Execution flow:
-        #     Input JSON -> email(AccountsMsgDto) -> returns AccountsMsgDto
+        #     Input JSON -> email(AccountsMsgDto) -> returns EmailOutcome
         #     AccountsMsgDto -> sms(AccountsMsgDto) -> returns Long (accountNumber)
         # - Important Notes:
         #     * email|sms runs both functions in sequence
         #     * If only 'email' is written, only that function executes
         #     * Reversing order (sms|email) won't work here because types must match
-        #       (sms returns Long, but email expects AccountsMsgDto)
+        #       (sms returns Long or nothing, but email expects AccountsMsgDto)
         #     * Warning logs appear if you call a function name that does not exist
     stream:
       bindings:

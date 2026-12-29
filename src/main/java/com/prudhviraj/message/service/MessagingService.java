@@ -59,8 +59,8 @@ public class MessagingService {
 
             log.info("✅ Email sent to {}", to);
         } catch (Exception e) {
-            // Log errors if email sending fails
-            log.error("❌ Email failed to {}: {}", to, e.getMessage(), e);
+            // Tell the caller, so a failed email is never treated as sent
+            throw new NotificationException("Email failed to " + to + ": " + e.getMessage(), e);
         }
     }
 
@@ -78,8 +78,8 @@ public class MessagingService {
 
             log.info("✅ SMS sent to {}", to);
         } catch (Exception e) {
-            // Log errors if SMS sending fails
-            log.error("❌ SMS failed to {}: {}", to, e.getMessage(), e);
+            // Tell the caller, so a failed SMS is never treated as sent
+            throw new NotificationException("SMS failed to " + to + ": " + e.getMessage(), e);
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.prudhviraj.message.functions;
 
 import com.prudhviraj.message.dto.AccountsMsgDto;
+import com.prudhviraj.message.dto.EmailOutcome;
 import com.prudhviraj.message.enums.TemplateType;
 import com.prudhviraj.message.service.MessagingService;
 import org.slf4j.Logger;
@@ -34,14 +35,16 @@ public class MessageFunctions {
      * Function bean to send an email notification for account creation.
      * Uses MessagingService to send an email with a template (email/account-created.html).
      * The template is populated with name, accountNumber, and mobileNumber from AccountsMsgDto.
-     * @return Function that takes AccountsMsgDto and returns the same AccountsMsgDto.
+     * A failed email does not stop the SMS step.
+     * @return Function that takes AccountsMsgDto and returns it with whether the email was sent.
      */
     @Bean
-    public Function<AccountsMsgDto, AccountsMsgDto> email() {
+    public Function<AccountsMsgDto, EmailOutcome> email() {
         return dto -> {
             // Log the start of the email process with account number and email
             log.info("📧 Starting email process for accountNumber={} email={}", dto.accountNumber(), dto.email());
 
+            boolean emailSent = false;
             try {
                 // Ensure the email template exists at src/main/resources/templates/email/account-created.html
                 // If you get an error like "Failed to load template: email/account-created.html":
@@ -65,6 +68,7 @@ public class MessageFunctions {
                         )
                 );
 
+                emailSent = true;
                 // Log successful email sending
                 log.info("✅ Email sent successfully for accountNumber={} email={}", dto.accountNumber(), dto.email());
             } catch (Exception e) {
@@ -73,8 +77,7 @@ public class MessageFunctions {
                         dto.accountNumber(), dto.email(), e.getMessage(), e);
             }
 
-            // Return the input DTO unchanged
-            return dto;
+            return new EmailOutcome(dto, emailSent);
         };
     }
 
@@ -82,14 +85,17 @@ public class MessageFunctions {
      * Function bean to send an SMS notification for account creation.
      * Uses MessagingService to send an SMS with a template (sms/account-created.txt).
      * The template is populated with name, accountNumber, and mobileNumber from AccountsMsgDto.
-     * @return Function that takes AccountsMsgDto and returns the accountNumber.
+     * @return Function that returns the accountNumber if the email or the SMS was sent, or null if both failed.
+     *         Null publishes nothing, so the accounts service does not mark the customer as notified.
      */
     @Bean
-    public Function<AccountsMsgDto, Long> sms() {
-        return dto -> {
+    public Function<EmailOutcome, Long> sms() {
+        return outcome -> {
+            AccountsMsgDto dto = outcome.account();
             // Log the start of the SMS process with account number and mobile number
             log.info("📱 Starting SMS process for accountNumber={} mobileNumber={}", dto.accountNumber(), dto.mobileNumber());
 
+            boolean smsSent = false;
             try {
                 // Ensure the SMS template exists at src/main/resources/templates/sms/account-created.txt
                 // If you get an error like "Failed to load template: sms/account-created.txt":
@@ -124,12 +130,18 @@ public class MessageFunctions {
                         )
                 );
 
+                smsSent = true;
                 // Log successful SMS sending
                 log.info("✅ SMS sent successfully for accountNumber={} mobileNumber={}", dto.accountNumber(), dto.mobileNumber());
             } catch (Exception e) {
                 // Log any errors during SMS sending, including the stack trace for debugging
                 log.error("❌ Failed to send SMS for accountNumber={} mobileNumber={}. Error: {}",
                         dto.accountNumber(), dto.mobileNumber(), e.getMessage(), e);
+            }
+
+            if (!outcome.emailSent() && !smsSent) {
+                log.error("❌ Customer NOT notified: email and SMS both failed for accountNumber={}", dto.accountNumber());
+                return null;
             }
 
             // Return the account number from the input DTO
